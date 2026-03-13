@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Text Art Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050510;
+      --panel: #101322;
+      --accent: #ff9f43;
+      --accent2: #4bcffa;
+      --text: #f5f6fa;
+      --muted: #a4b0be;
+      --border: #273c75;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-soft: 0 18px 40px rgba(0,0,0,0.7);
+      --transition-fast: 150ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #1e272e 0, #000 60%);
+      color: var(--text);
+    }
+
+    .app {
+      width: min(1100px, 100vw - 32px);
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 840px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.04), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(255,255,255,0.03), transparent 60%),
+                  var(--panel);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(255,255,255,0.05);
+      backdrop-filter: blur(18px);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--muted);
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      opacity: 0.7;
+    }
+
+    input[type="text"], select, input[type="number"] {
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(3,7,18,0.8);
+      color: var(--text);
+      font-size: 0.86rem;
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(255,159,67,0.5);
+      background: rgba(3,7,18,1);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="color"] {
+      width: 40px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,0.2);
+      background: transparent;
+      padding: 0;
+    }
+
+    .slider-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .range-value {
+      width: 36px;
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      flex: 1;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 9px 0;
+      font-size: 0.86rem;
+      cursor: pointer;
+      background: rgba(3,7,18,0.9);
+      color: var(--text);
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #ffd76b);
+      color: #1f1305;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(255,159,67,0.4);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    button.secondary {
+      background: linear-gradient(135deg, #1e272e, #111826);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: radial-gradient(circle at top, rgba(75,207,250,0.2), transparent 55%),
+                  radial-gradient(circle at bottom, rgba(255,159,67,0.18), transparent 60%),
+                  #020617;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 0 0, rgba(255,255,255,0.12) 0, transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(0,0,0,0.6) 0, transparent 60%);
+      mix-blend-mode: soft-light;
+      opacity: 0.7;
+    }
+
+    .badge-stack {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.7rem;
+      pointer-events: none;
+    }
+
+    .badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(148,163,184,0.4);
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+
+    .badge-strong {
+      color: #eab308;
+      border-color: rgba(250,204,21,0.7);
+    }
+
+    .footer {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .footer span {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <div class="panel-header">
+        <div class="title">
+          Text Art Generator
+          <span class="title-pill">フィボナッチ · 花びら · フラクタル</span>
+        </div>
+      </div>
+      <p class="subtitle">
+        入力したテキストから疑似乱数を生成し、フィボナッチスパイラルや花びら、フラクタルパターンなどを描画します。
+        カラーや密度を調整して、気に入ったパターンを PNG で保存できます。
+      </p>
+
+      <div class="field">
+        <label>
+          TEXT SEED
+          <span class="hint">日本語もOK</span>
+        </label>
+        <input id="textInput" type="text" placeholder="例: 曼荼羅 / Fibonacci / さくら" />
+      </div>
+
+      <div class="field">
+        <label>
+          パターン
+          <span class="hint">描画スタイル</span>
+        </label>
+        <select id="patternSelect">
+          <option value="attractor">ストレンジアトラクタ</option>
+          <option value="fractal">フラクタルツリー</option>
+          <option value="flower">花びらパターン</option>
+          <option value="fibonacci">フィボナッチスパイラル</option>
+          <option value="lissajous">リサージュ曲線</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>
+          カラー
+          <span class="hint">基本カラー</span>
+        </label>
+        <div class="color-row">
+          <input id="colorInput" type="color" value="#ff9f43" />
+          <span style="font-size:0.76rem;color:var(--muted);">
+            テキストから自動生成される色にブレンド
+          </span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          密度
+          <span class="hint">点・花びらの量</span>
+        </label>
+        <div class="slider-row">
+          <input id="densityRange" type="range" min="0.2" max="1.8" step="0.05" value="1" />
+          <span id="densityValue" class="range-value">1.0</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          線の太さ
+          <span class="hint">線・点のスケール</span>
+        </label>
+        <div class="slider-row">
+          <input id="thicknessRange" type="range" min="0.5" max="3" step="0.1" value="1" />
+          <span id="thicknessValue" class="range-value">1.0</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          大きさ
+          <span class="hint">図形全体のスケール</span>
+        </label>
+        <div class="slider-row">
+          <input id="sizeRange" type="range" min="0.4" max="1.8" step="0.05" value="1" />
+          <span id="sizeValue" class="range-value">1.0</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          回転
+          <span class="hint">回転オフセット</span>
+        </label>
+        <div class="slider-row">
+          <input id="rotationRange" type="range" min="0" max="360" step="5" value="0" />
+          <span id="rotationValue" class="range-value">0°</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          背景
+          <span class="hint">PNG の背景色</span>
+        </label>
+        <select id="backgroundSelect">
+          <option value="transparent">透過</option>
+          <option value="black" selected>黒</option>
+          <option value="white">白</option>
+        </select>
+      </div>
+
+      <div class="buttons">
+        <button id="generateBtn" class="primary">
+          生成する
+        </button>
+        <button id="downloadBtn" class="secondary">
+          PNG保存
+        </button>
+      </div>
+
+      <div class="footer">
+        <span>Github Pages 用に設計されたシングルファイルアプリ。</span>
+        <span>コードは自由に改変OK。</span>
+      </div>
+    </section>
+
+    <section class="canvas-wrapper panel">
+      <canvas id="canvas" width="900" height="900"></canvas>
+      <div class="canvas-overlay"></div>
+      <div class="badge-stack">
+        <div class="badge badge-strong">TEXT → PARAMS</div>
+        <div class="badge">Fibonacci · Fractal · Attractor</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const textInput = document.getElementById("textInput");
+    const patternSelect = document.getElementById("patternSelect");
+    const colorInput = document.getElementById("colorInput");
+    const densityRange = document.getElementById("densityRange");
+    const thicknessRange = document.getElementById("thicknessRange");
+    const sizeRange = document.getElementById("sizeRange");
+    const rotationRange = document.getElementById("rotationRange");
+    const densityValue = document.getElementById("densityValue");
+    const thicknessValue = document.getElementById("thicknessValue");
+    const sizeValue = document.getElementById("sizeValue");
+    const rotationValue = document.getElementById("rotationValue");
+    const generateBtn = document.getElementById("generateBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const backgroundSelect = document.getElementById("backgroundSelect");
+
+    function debounce(fn, delay) {
+      let id;
+      return (...args) => {
+        clearTimeout(id);
+        id = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    const scheduleRender = debounce(() => render(), 180);
+
+    densityRange.addEventListener("input", () => {
+      densityValue.textContent = Number(densityRange.value).toFixed(2);
+      scheduleRender();
+    });
+    thicknessRange.addEventListener("input", () => {
+      thicknessValue.textContent = Number(thicknessRange.value).toFixed(1);
+      scheduleRender();
+    });
+    sizeRange.addEventListener("input", () => {
+      sizeValue.textContent = Number(sizeRange.value).toFixed(2);
+      scheduleRender();
+    });
+    rotationRange.addEventListener("input", () => {
+      rotationValue.textContent = `${rotationRange.value}°`;
+    });
+
+    function hashString(str) {
+      let h1 = 0xdeadbeef ^ str.length;
+      let h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0) * 4294967296 + (h1 >>> 0);
+    }
+
+    function createRNG(seed) {
+      let x = seed >>> 0;
+      return function () {
+        x ^= x << 13;
+        x ^= x >>> 17;
+        x ^= x << 5;
+        return (x >>> 0) / 0xffffffff;
+      };
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function hexToRgb(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return m ? {
+        r: parseInt(m[1], 16),
+        g: parseInt(m[2], 16),
+        b: parseInt(m[3], 16)
+      } : { r: 255, g: 255, b: 255 };
+    }
+
+    function blendColors(a, b, t) {
+      return {
+        r: Math.round(lerp(a.r, b.r, t)),
+        g: Math.round(lerp(a.g, b.g, t)),
+        b: Math.round(lerp(a.b, b.b, t))
+      };
+    }
+
+    function rgbToCss(c, alpha = 1) {
+      return `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha})`;
+    }
+
+    function clearCanvas(mode) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (mode === "transparent") {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      if (mode === "white") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      const grd = ctx.createRadialGradient(
+        canvas.width * 0.5, canvas.height * 0.25, 30,
+        canvas.width * 0.5, canvas.height * 0.75, canvas.width * 0.8
+      );
+      grd.addColorStop(0, "#020617");
+      grd.addColorStop(1, "#000000");
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawFibonacciSpiral(seedStr, params) {
+      const hash = hashString(seedStr);
+      const rnd = createRNG(hash);
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const maxRadius = Math.min(canvas.width, canvas.height) * 0.48 * params.size;
+
+      const goldenAngle = (Math.PI * 2) * (1 - 1 / 1.61803398875);
+      const rotationOffset = (parseFloat(params.rotationDeg) * Math.PI) / 180;
+
+      const baseColor = hexToRgb(params.baseColor);
+      const autoColor = hexToRgb(
+        "#" + ((hash >>> 8) & 0xffffff).toString(16).padStart(6, "0")
+      );
+
+      const nPoints = Math.floor(1800 * params.density);
+      ctx.save();
+      ctx.translate(centerX, centerY);
+
+      for (let i = 0; i < nPoints; i++) {
+        const t = i / (nPoints - 1 || 1);
+        const angle = i * goldenAngle + rotationOffset;
+        const radius = t * maxRadius * (0.8 + 0.3 * rnd());
+
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+
+        const blend = blendColors(baseColor, autoColor, t);
+        const alpha = 0.1 + 0.65 * (1 - Math.abs(t * 2 - 1));
+
+        const size = (1.6 + 1.4 * (1 - t) + 1.2 * rnd()) * params.thickness;
+
+        ctx.fillStyle = rgbToCss(blend, alpha);
+        ctx.beginPath();
+        ctx.ellipse(x, y, size, size * (0.6 + 0.4 * rnd()), angle + rnd() * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFlower(seedStr, params) {
+      const hash = hashString(seedStr);
+      const rnd = createRNG(hash);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const maxRadius = Math.min(canvas.width, canvas.height) * 0.42 * params.size;
+
+      const petalCount = 6 + Math.floor((hash % 10) * params.density);
+      const layerCount = 3 + Math.floor(2 * params.density);
+
+      const baseColor = hexToRgb(params.baseColor);
+      const autoColor = hexToRgb(
+        "#" + ((hash >>> 4) & 0xffffff).toString(16).padStart(6, "0")
+      );
+
+      const rotationOffset = (params.rotationDeg * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      for (let layer = 0; layer < layerCount; layer++) {
+        const tLayer = layer / (layerCount - 1 || 1);
+        const radius = lerp(maxRadius * 0.25, maxRadius, tLayer);
+
+        for (let i = 0; i < petalCount; i++) {
+          const angleBase = (Math.PI * 2 * i) / petalCount + rotationOffset;
+          const wobble = (rnd() - 0.5) * 0.4;
+          const angle = angleBase + wobble * tLayer;
+
+          const tipX = Math.cos(angle) * radius;
+          const tipY = Math.sin(angle) * radius;
+
+          const sideAngle1 = angle - (Math.PI / petalCount) * (0.6 + 0.4 * rnd());
+          const sideAngle2 = angle + (Math.PI / petalCount) * (0.6 + 0.4 * rnd());
+          const sideLen = radius * (0.55 + 0.2 * rnd());
+
+          const c1x = Math.cos(sideAngle1) * sideLen;
+          const c1y = Math.sin(sideAngle1) * sideLen;
+          const c2x = Math.cos(sideAngle2) * sideLen;
+          const c2y = Math.sin(sideAngle2) * sideLen;
+
+          const colorBlend = blendColors(baseColor, autoColor, tLayer * 0.8 + 0.1 * rnd());
+          const alpha = 0.18 + 0.12 * (1 - tLayer);
+
+          ctx.fillStyle = rgbToCss(colorBlend, alpha);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tipX, tipY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      const coreColor = blendColors(baseColor, { r: 255, g: 255, b: 255 }, 0.3);
+      const coreRadius = maxRadius * 0.12;
+
+      const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, coreRadius);
+      grd.addColorStop(0, rgbToCss(coreColor, 1));
+      grd.addColorStop(1, rgbToCss(coreColor, 0));
+
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawFractalTree(seedStr, params) {
+      const hash = hashString(seedStr);
+      const rnd = createRNG(hash);
+
+      const cx = canvas.width / 2;
+      const baseY = canvas.height * 0.95;
+      const maxLength = Math.min(canvas.width, canvas.height) * 0.28 * params.size;
+
+      const baseColor = hexToRgb(params.baseColor);
+      const autoColor = hexToRgb(
+        "#" + ((hash >>> 12) & 0xffffff).toString(16).padStart(6, "0")
+      );
+
+      const maxDepth = 7 + Math.floor(3 * params.density);
+      const rotationOffset = (params.rotationDeg * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.rotate(0);
+      ctx.lineCap = "round";
+
+      function branch(length, angle, depth) {
+        if (depth <= 0 || length < 3) return;
+
+        const x2 = Math.sin(angle) * length;
+        const y2 = -Math.cos(angle) * length;
+
+        const t = depth / maxDepth;
+        const colorBlend = blendColors(baseColor, autoColor, 1 - t);
+        const alpha = 0.3 + 0.5 * (1 - t);
+
+        ctx.strokeStyle = rgbToCss(colorBlend, alpha);
+        ctx.lineWidth = Math.max(0.6, 4 * t * params.thickness);
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const nextLength = length * (0.72 + 0.06 * rnd());
+        const spreadBase = (Math.PI / 6) * (0.5 + 0.5 * rnd());
+        const spread = spreadBase + rotationOffset * 0.4 / maxDepth;
+
+        ctx.save();
+        ctx.translate(x2, y2);
+        branch(nextLength, angle - spread, depth - 1);
+        branch(nextLength, angle + spread, depth - 1);
+        if (rnd() < 0.4) {
+          branch(nextLength * (0.8 + 0.1 * rnd()), angle + (rnd() - 0.5) * spread, depth - 1);
+        }
+        ctx.restore();
+      }
+
+      branch(maxLength, 0, maxDepth);
+
+      ctx.restore();
+    }
+
+    function drawStrangeAttractor(seedStr, params) {
+      const hash = hashString(seedStr);
+      const rnd = createRNG(hash);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      const presets = [
+        { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+        { a: 1.7, b: 1.7, c: 0.6, d: 1.2 },
+        { a: 1.8, b: -1.9, c: 1.5, d: -1.8 },
+        { a: -1.5, b: 1.8, c: 1.6, d: 0.9 },
+        { a: -1.7, b: 1.3, c: -0.1, d: 1.2 }
+      ];
+      const preset = presets[hash % presets.length];
+      const a = preset.a + lerp(-0.15, 0.15, ((hash >>> 0) & 0xff) / 255);
+      const b = preset.b + lerp(-0.15, 0.15, ((hash >>> 8) & 0xff) / 255);
+      const c = preset.c + lerp(-0.15, 0.15, ((hash >>> 16) & 0xff) / 255);
+      const d = preset.d + lerp(-0.15, 0.15, ((hash >>> 24) & 0xff) / 255);
+
+      const baseColor = hexToRgb(params.baseColor);
+      const autoColor = hexToRgb(
+        "#" + ((hash >>> 5) & 0xffffff).toString(16).padStart(6, "0")
+      );
+
+      const total = Math.floor(120000 * params.density);
+      const discards = 1000;
+
+      let x = 0.1;
+      let y = 0.1;
+
+      const scale = Math.min(canvas.width, canvas.height) * 0.4 * params.size;
+      const rotationOffset = (params.rotationDeg * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotationOffset);
+
+      for (let i = 0; i < discards; i++) {
+        const nx = Math.sin(a * y) + c * Math.cos(a * x);
+        const ny = Math.sin(b * x) + d * Math.cos(b * y);
+        x = nx;
+        y = ny;
+      }
+
+      for (let i = 0; i < total; i++) {
+        const nx = Math.sin(a * y) + c * Math.cos(a * x);
+        const ny = Math.sin(b * x) + d * Math.cos(b * y);
+        x = nx;
+        y = ny;
+
+        const px = x * scale;
+        const py = y * scale;
+
+        const t = i / (total - 1 || 1);
+        const colorBlend = blendColors(baseColor, autoColor, t);
+        const alpha = 0.03 + 0.6 * (1 - Math.abs(t * 2 - 1));
+
+        ctx.fillStyle = rgbToCss(colorBlend, alpha);
+        const baseSize = 0.8 + 1.2 * (1 - t) * (0.5 + 0.5 * rnd());
+        const size = baseSize * params.thickness;
+        ctx.fillRect(px, py, size, size);
+      }
+
+      ctx.restore();
+    }
+
+    function drawLissajous(seedStr, params) {
+      const hash = hashString(seedStr);
+      const rnd = createRNG(hash);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const baseRadius = Math.min(canvas.width, canvas.height) * 0.38 * params.size;
+      const rotationOffset = (params.rotationDeg * Math.PI) / 180;
+
+      const baseColor = hexToRgb(params.baseColor);
+      const autoColor = hexToRgb(
+        "#" + ((hash >>> 10) & 0xffffff).toString(16).padStart(6, "0")
+      );
+
+      const curves = 2 + (hash % 2);
+      const steps = Math.floor(1200 * params.density);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotationOffset);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (let c = 0; c < curves; c++) {
+        const a = 2 + ((hash >>> (c * 6)) % 5);
+        const b = 2 + ((hash >>> (c * 6 + 8)) % 5);
+        const phase = (rnd() * 2 - 1) * Math.PI * 0.8;
+        const tBlend = c / (curves - 1 || 1);
+        const colorBlend = blendColors(baseColor, autoColor, tBlend * 0.7);
+        const alpha = 0.5 + 0.4 * (1 - tBlend);
+
+        ctx.strokeStyle = rgbToCss(colorBlend, alpha);
+        ctx.lineWidth = (2 + 3 * (1 - tBlend)) * params.thickness;
+
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * Math.PI * 2;
+          const x = baseRadius * Math.sin(a * t + phase);
+          const y = baseRadius * Math.sin(b * t);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function render() {
+      const seed = textInput.value.trim() || "Text Art";
+      const pattern = patternSelect.value;
+      const baseColorHex = colorInput.value || "#ff9f43";
+      const density = parseFloat(densityRange.value);
+      const thickness = parseFloat(thicknessRange.value);
+      const size = parseFloat(sizeRange.value);
+      const rotationDeg = parseFloat(rotationRange.value);
+      const backgroundMode = backgroundSelect.value || "black";
+
+      clearCanvas(backgroundMode);
+
+      const params = {
+        baseColor: baseColorHex,
+        density,
+        thickness,
+        size,
+        rotationDeg
+      };
+
+      switch (pattern) {
+        case "fibonacci":
+          drawFibonacciSpiral(seed, params);
+          break;
+        case "flower":
+          drawFlower(seed, params);
+          break;
+        case "fractal":
+          drawFractalTree(seed, params);
+          break;
+        case "attractor":
+          drawStrangeAttractor(seed, params);
+          break;
+        case "lissajous":
+          drawLissajous(seed, params);
+          break;
+      }
+    }
+
+    generateBtn.addEventListener("click", render);
+    backgroundSelect.addEventListener("change", render);
+    patternSelect.addEventListener("change", render);
+    colorInput.addEventListener("input", scheduleRender);
+    textInput.addEventListener("input", scheduleRender);
+
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      const seed = textInput.value.trim() || "TextArt";
+      const pattern = patternSelect.value;
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+      link.download = `${pattern}-${seed}-${timestamp}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    window.addEventListener("load", () => {
+      textInput.value = "Fibonacci Mandala";
+      render();
+    });
+  </script>
+</body>
+</html>
